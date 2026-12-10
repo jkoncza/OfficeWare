@@ -1,0 +1,4 @@
+suite=1.0.0
+writer=1.1.0
+sheets=
+writer_url=https://example.com/setup.exe

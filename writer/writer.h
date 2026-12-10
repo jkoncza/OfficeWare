@@ -331,6 +331,16 @@ private:
     bool m_cursorVisible = true;
     int m_editTarget = 0;
     int m_scrollY = 0;
+    // Smooth scrolling: the wheel moves this target and a short
+    // timer glides m_scrollY towards it, so the page glides
+    // instead of jumping 60 px per notch. The glide is timed
+    // (see onTimer), so it always takes the same wall-clock
+    // time no matter how fast the timer ticks. Kept in step with
+    // m_scrollY whenever the scroll is set directly.
+    int m_scrollTargetY = 0;
+    // Where the current glide started, and when (GetTickCount).
+    int m_scrollAnimFrom = 0;
+    DWORD m_scrollAnimStart = 0;
     // Scroll limit, kept fresh by paint() (see onMouseWheel). -1
     // means no paint has run yet. Wheel delta left over from a
     // partial notch, so smooth-scroll wheels still scroll evenly.

@@ -76,6 +76,7 @@ namespace
     constexpr int TOOLBAR_HEIGHT = 98;
     constexpr int STATUS_BAR_HEIGHT = 28;
     constexpr UINT_PTR CARET_TIMER = 1;
+    constexpr UINT_PTR SCROLL_TIMER = 2;
     constexpr int EDIT_BODY = 0;
     constexpr int EDIT_HEADER = 1;
     constexpr int EDIT_FOOTER = 2;
@@ -563,10 +564,16 @@ Writer::~Writer()
         m_gdiplusToken = 0;
     }
     if (window())
+    {
         KillTimer(
             window(),
             CARET_TIMER
         );
+        KillTimer(
+            window(),
+            SCROLL_TIMER
+        );
+    }
 }
 
 bool Writer::start(
@@ -1984,6 +1991,8 @@ void Writer::newDocument()
     markSpellDirty();
 
     m_scrollY = 0;
+    m_scrollTargetY = 0;
+    m_scrollAnimFrom = 0;
 
     m_cursor = 0;
     m_selectionStart = 0;
@@ -3936,6 +3945,7 @@ void Writer::paint(HDC dc)
             std::max(1, static_cast<int>(client.bottom - MENU_HEIGHT - TOOLBAR_HEIGHT - STATUS_BAR_HEIGHT));
         m_scrollMaximum = std::max(0, contentHeight - viewportHeight);
         m_scrollY = std::clamp(m_scrollY, 0, m_scrollMaximum);
+        m_scrollTargetY = std::clamp(m_scrollTargetY, 0, m_scrollMaximum);
     }
 
     if (m_previewMode)
@@ -6214,6 +6224,34 @@ void Writer::onMouseMove(
 
 void Writer::onTimer(UINT_PTR timerId)
 {
+    if (timerId == SCROLL_TIMER)
+    {
+        // Glide the view towards the wheel target on a fixed
+        // clock, so the scroll always takes the same time no
+        // matter how fast the timer ticks. 160 ms with an
+        // ease-out (fast at first, slowing into the target)
+        // feels like Word. Spinning the wheel again restarts
+        // the glide from wherever the view is now.
+        const DWORD kScrollDurationMs = 160;
+        const DWORD elapsed = GetTickCount() - m_scrollAnimStart;
+        if (elapsed >= kScrollDurationMs)
+        {
+            m_scrollY = m_scrollTargetY;
+            KillTimer(window(), SCROLL_TIMER);
+            m_graphics.invalidate();
+            return;
+        }
+        const double t =
+            static_cast<double>(elapsed) /
+            static_cast<double>(kScrollDurationMs);
+        const double eased = 1.0 - (1.0 - t) * (1.0 - t);
+        m_scrollY = m_scrollAnimFrom +
+            static_cast<int>(
+                (m_scrollTargetY - m_scrollAnimFrom) * eased
+            );
+        m_graphics.invalidate();
+        return;
+    }
     if (timerId != CARET_TIMER)
         return;
 
@@ -6289,9 +6327,17 @@ void Writer::onMouseWheel(int delta)
         const int viewportHeight = std::max(1, static_cast<int>(client.bottom - MENU_HEIGHT - TOOLBAR_HEIGHT - STATUS_BAR_HEIGHT));
         m_scrollMaximum = std::max(0, contentHeight - viewportHeight);
     }
-    m_scrollY -= notches * 60;
-    m_scrollY = std::clamp(m_scrollY, 0, m_scrollMaximum);
-    m_graphics.invalidate();
+    // Move the glide target, not the view itself: the timer glides
+    // m_scrollY towards it, so the page glides instead of jumping.
+    // Spinning the wheel again mid-glide restarts the glide from
+    // wherever the view is now, towards the new target.
+    m_scrollAnimFrom = m_scrollY;
+    m_scrollAnimStart = GetTickCount();
+    m_scrollTargetY -= notches * 60;
+    m_scrollTargetY = std::clamp(m_scrollTargetY, 0, m_scrollMaximum);
+    // 16 ms is about 60 frames a second. If the timer is already
+    // running, SetTimer just restarts it.
+    SetTimer(window(), SCROLL_TIMER, 16, nullptr);
 }
 
 void Writer::resetCursorBlink()
@@ -7751,6 +7797,8 @@ bool Writer::loadOWDOC(
         EDIT_BODY;
 
     m_scrollY = 0;
+    m_scrollTargetY = 0;
+    m_scrollAnimFrom = 0;
 
     m_fileMenu = false;
     m_previewMode = false;

@@ -703,6 +703,16 @@ static LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         for (int i = 0; i < kAppCount; ++i)
             g_icons[i] = loadIconFile(g_apps[i].iconFile, 48);
         refreshAllState();
+        // Check for updates as soon as the window is up, so the rows
+        // show the real Install/Open/Update state without the user
+        // having to click "Check for Updates" first. The timer lets
+        // the window paint once before the download blocks the UI.
+        SetTimer(hwnd, 1, 500, NULL);
+        return 0;
+
+    case WM_TIMER:
+        KillTimer(hwnd, 1);
+        checkForUpdates();
         return 0;
 
     case WM_PAINT:

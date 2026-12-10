@@ -14,7 +14,7 @@
 ; into C:\Program Files\OfficeWare.
 
 #define MyAppName "OfficeWare Writer"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "OfficeWare"
 
 [Setup]
@@ -49,6 +49,7 @@ Root: HKCR; Subkey: "OfficeWareWriter.Document\shell\open\command"; ValueType: s
 
 [Run]
 Filename: "{app}\Writer\OfficeWareWriter.exe"; Description: "Open OfficeWare Writer"; Flags: postinstall nowait skipifsilent
+
 [Code]
 function GetOfficeWareDir(Param: String): String;
 var
