@@ -2,3 +2,5 @@ suite=1.0.0
 suite_url=https://github.com/jkoncza/OfficeWare/releases/download/suite-1.0.0/OfficeWare-Setup.exe
 writer=1.0.1
 writer_url=https://github.com/jkoncza/OfficeWare/releases/download/writer-1.0.1/OfficeWareWriter-Setup.exe
+sheets=1.0.0
+sheets_url=https://github.com/jkoncza/OfficeWare/releases/download/sheets-1.0.0/OfficeWareSheets-Setup.exe
