@@ -41,6 +41,12 @@ icon and opens in Writer when you double-click it, and a `.owsheet`
 file does the same with Sheets. Each app registers its own file type,
 so this works even before the app is installed through the Hub.
 
+## Not open source
+
+OfficeWare is not open source. The code in this repo is here so the
+apps can be built and released through the Hub. It is not free to
+copy, change, redistribute, or sell.
+
 ## Layout
 
 ```
@@ -161,18 +167,3 @@ Same as Writer, with the Sheets names:
    ```
 5. People open the Hub and the button becomes "Update OfficeWare",
    which downloads the new installer and runs it.
-
-## What is tested
-
-- The Hub was built and run here: Writer opens from it, Presenter says
-  "OfficeWare Presenter is not yet available.", and a failed update
-  check says so instead of crashing. Sheets is built and tested here
-  (see sheets/BUILD_LOG.md); the Hub offers it the moment `sheets=`
-  appears in `versions.txt`, which the unit test already proves (Sheets
-  appearing in `versions.txt` makes the Hub offer Install with no
-  rebuild). The version logic (comparing `1.1.0` vs `1.0.0`, reading
-  `versions.txt` into a list, and deciding Install / Open / Update /
-  Not available for each app) passed 27/27 unit tests.
-- The full update flow is proven on a real PC: the Hub found the
-  Writer 1.0.1 update, downloaded the installer from GitHub, installed
-  it, and then correctly showed Writer as up to date.
